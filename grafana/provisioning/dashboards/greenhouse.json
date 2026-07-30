@@ -1,0 +1,434 @@
+{
+  "annotations": { "list": [] },
+  "editable": false,
+  "fiscalYearStartMonth": 0,
+  "graphTooltip": 1,
+  "id": null,
+  "links": [
+    { "title": "Основной интерфейс →", "url": "http://localhost:3000", "type": "link", "icon": "external link" }
+  ],
+  "panels": [
+    {
+      "gridPos": { "h": 2, "w": 24, "x": 0, "y": 0 },
+      "id": 100,
+      "options": {
+        "content": "Графики **автоматически** появляются для каждой новой грядки. Линия = история за выбранный период. Управление: [localhost:3000](http://localhost:3000)",
+        "mode": "markdown"
+      },
+      "transparent": true,
+      "type": "text"
+    },
+    {
+      "collapsed": false,
+      "gridPos": { "h": 1, "w": 24, "x": 0, "y": 2 },
+      "id": 200,
+      "title": "🌱 График для каждой грядки — температура и влажность почвы",
+      "type": "row"
+    },
+    {
+      "datasource": { "type": "influxdb", "uid": "influx-greenhouse" },
+      "fieldConfig": {
+        "defaults": {
+          "color": { "mode": "palette-classic" },
+          "custom": {
+            "axisBorderShow": false,
+            "axisCenteredZero": false,
+            "axisLabel": "",
+            "axisPlacement": "auto",
+            "barAlignment": 0,
+            "drawStyle": "line",
+            "fillOpacity": 8,
+            "gradientMode": "none",
+            "hideFrom": { "legend": false, "tooltip": false, "viz": false },
+            "insertNulls": false,
+            "lineInterpolation": "smooth",
+            "lineWidth": 2,
+            "pointSize": 4,
+            "scaleDistribution": { "type": "linear" },
+            "showPoints": "never",
+            "spanNulls": true,
+            "stacking": { "group": "A", "mode": "none" },
+            "thresholdsStyle": { "mode": "off" }
+          },
+          "decimals": 1,
+          "mappings": [],
+          "thresholds": { "mode": "absolute", "steps": [{ "color": "green", "value": null }] },
+          "unit": "celsius"
+        },
+        "overrides": [
+          {
+            "matcher": { "id": "byName", "options": "temperature" },
+            "properties": [
+              { "id": "displayName", "value": "🌡️ Температура" },
+              { "id": "unit", "value": "celsius" },
+              { "id": "color", "value": { "fixedColor": "#38bdf8", "mode": "fixed" } },
+              { "id": "custom.axisPlacement", "value": "left" }
+            ]
+          },
+          {
+            "matcher": { "id": "byName", "options": "soil_moisture" },
+            "properties": [
+              { "id": "displayName", "value": "🪴 Почва" },
+              { "id": "unit", "value": "percent" },
+              { "id": "color", "value": { "fixedColor": "#34d399", "mode": "fixed" } },
+              { "id": "custom.axisPlacement", "value": "right" },
+              { "id": "custom.drawStyle", "value": "line" },
+              { "id": "decimals", "value": 0 }
+            ]
+          }
+        ]
+      },
+      "gridPos": { "h": 7, "w": 8, "x": 0, "y": 3 },
+      "id": 301,
+      "maxPerRow": 3,
+      "options": {
+        "legend": {
+          "calcs": ["lastNotNull", "min", "max"],
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": { "mode": "multi", "sort": "none" }
+      },
+      "repeat": "zone",
+      "repeatDirection": "h",
+      "targets": [
+        {
+          "query": "from(bucket: \"sensors\")\n  |> range(start: v.timeRangeStart, stop: v.timeRangeStop)\n  |> filter(fn: (r) => r._measurement == \"sensor_readings\" and r._field == \"value\")\n  |> filter(fn: (r) => r.zone == \"${zone}\" and r.metric == \"temperature\")\n  |> aggregateWindow(every: 20s, fn: mean, createEmpty: false)\n  |> map(fn: (r) => ({ r with _field: \"temperature\" }))",
+          "queryType": "flux",
+          "refId": "temp"
+        },
+        {
+          "query": "from(bucket: \"sensors\")\n  |> range(start: v.timeRangeStart, stop: v.timeRangeStop)\n  |> filter(fn: (r) => r._measurement == \"sensor_readings\" and r._field == \"value\")\n  |> filter(fn: (r) => r.zone == \"${zone}\" and r.metric == \"soil_moisture\")\n  |> aggregateWindow(every: 20s, fn: mean, createEmpty: false)\n  |> map(fn: (r) => ({ r with _field: \"soil_moisture\" }))",
+          "queryType": "flux",
+          "refId": "soil"
+        }
+      ],
+      "title": "${zone:text}",
+      "type": "timeseries"
+    },
+    {
+      "collapsed": false,
+      "gridPos": { "h": 1, "w": 24, "x": 0, "y": 10 },
+      "id": 210,
+      "title": "📋 Сводка",
+      "type": "row"
+    },
+    {
+      "datasource": { "type": "influxdb", "uid": "influx-greenhouse" },
+      "fieldConfig": {
+        "defaults": {
+          "color": { "mode": "thresholds" },
+          "decimals": 1,
+          "thresholds": { "mode": "absolute", "steps": [{ "color": "text", "value": null }] }
+        },
+        "overrides": [
+          {
+            "matcher": { "id": "byName", "options": "Средняя t°" },
+            "properties": [
+              { "id": "unit", "value": "celsius" },
+              { "id": "color", "value": { "fixedColor": "#38bdf8", "mode": "fixed" } }
+            ]
+          },
+          {
+            "matcher": { "id": "byName", "options": "Средняя почва" },
+            "properties": [
+              { "id": "unit", "value": "percent" },
+              { "id": "decimals", "value": 0 },
+              { "id": "color", "value": { "fixedColor": "#34d399", "mode": "fixed" } }
+            ]
+          },
+          {
+            "matcher": { "id": "byName", "options": "Средняя влажность" },
+            "properties": [
+              { "id": "unit", "value": "percent" },
+              { "id": "decimals", "value": 0 },
+              { "id": "color", "value": { "fixedColor": "#60a5fa", "mode": "fixed" } }
+            ]
+          },
+          {
+            "matcher": { "id": "byName", "options": "Алерты" },
+            "properties": [
+              { "id": "decimals", "value": 0 },
+              { "id": "thresholds", "value": { "mode": "absolute", "steps": [
+                { "color": "green", "value": null },
+                { "color": "yellow", "value": 3 },
+                { "color": "red", "value": 10 }
+              ]}}
+            ]
+          }
+        ]
+      },
+      "gridPos": { "h": 4, "w": 24, "x": 0, "y": 11 },
+      "id": 104,
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "orientation": "horizontal",
+        "reduceOptions": { "calcs": ["lastNotNull"], "fields": "", "values": false },
+        "textMode": "value_and_name",
+        "wideLayout": true
+      },
+      "targets": [
+        {
+          "query": "from(bucket: \"sensors\")\n  |> range(start: -15m)\n  |> filter(fn: (r) => r._measurement == \"sensor_readings\" and r._field == \"value\" and r.metric == \"temperature\")\n  |> group(columns: [\"zone\"])\n  |> last()\n  |> group()\n  |> mean(column: \"_value\")\n  |> map(fn: (r) => ({ r with _field: \"Средняя t°\" }))",
+          "queryType": "flux",
+          "refId": "A"
+        },
+        {
+          "query": "from(bucket: \"sensors\")\n  |> range(start: -15m)\n  |> filter(fn: (r) => r._measurement == \"sensor_readings\" and r._field == \"value\" and r.metric == \"soil_moisture\")\n  |> group(columns: [\"zone\"])\n  |> last()\n  |> group()\n  |> mean(column: \"_value\")\n  |> map(fn: (r) => ({ r with _field: \"Средняя почва\" }))",
+          "queryType": "flux",
+          "refId": "B"
+        },
+        {
+          "query": "from(bucket: \"sensors\")\n  |> range(start: -15m)\n  |> filter(fn: (r) => r._measurement == \"sensor_readings\" and r._field == \"value\" and r.metric == \"humidity\")\n  |> group(columns: [\"zone\"])\n  |> last()\n  |> group()\n  |> mean(column: \"_value\")\n  |> map(fn: (r) => ({ r with _field: \"Средняя влажность\" }))",
+          "queryType": "flux",
+          "refId": "C"
+        },
+        {
+          "query": "from(bucket: \"sensors\")\n  |> range(start: -24h)\n  |> filter(fn: (r) => r._measurement == \"alerts\" and r._field == \"value\")\n  |> count()\n  |> map(fn: (r) => ({ r with _field: \"Алерты\" }))",
+          "queryType": "flux",
+          "refId": "D"
+        }
+      ],
+      "title": "Средние показатели",
+      "type": "stat"
+    },
+    {
+      "datasource": { "type": "influxdb", "uid": "influx-greenhouse" },
+      "fieldConfig": {
+        "defaults": {
+          "custom": { "align": "center", "cellOptions": { "type": "auto" }, "filterable": false },
+          "decimals": 1,
+          "thresholds": { "mode": "absolute", "steps": [{ "color": "green", "value": null }] }
+        },
+        "overrides": [
+          {
+            "matcher": { "id": "byName", "options": "Грядка" },
+            "properties": [
+              { "id": "custom.width", "value": 160 },
+              { "id": "custom.align", "value": "left" }
+            ]
+          },
+          {
+            "matcher": { "id": "byName", "options": "Сейчас" },
+            "properties": [
+              { "id": "unit", "value": "celsius" },
+              { "id": "decimals", "value": 1 },
+              { "id": "custom.cellOptions", "value": { "type": "color-text" } },
+              { "id": "thresholds", "value": { "mode": "absolute", "steps": [
+                { "color": "red", "value": null }, { "color": "yellow", "value": 18 },
+                { "color": "green", "value": 20 }, { "color": "yellow", "value": 28 }, { "color": "red", "value": 32 }
+              ]}}
+            ]
+          },
+          {
+            "matcher": { "id": "byName", "options": "Мин" },
+            "properties": [{ "id": "unit", "value": "celsius" }, { "id": "decimals", "value": 1 }]
+          },
+          {
+            "matcher": { "id": "byName", "options": "Макс" },
+            "properties": [{ "id": "unit", "value": "celsius" }, { "id": "decimals", "value": 1 }]
+          },
+          {
+            "matcher": { "id": "byName", "options": "Оценка" },
+            "properties": [
+              { "id": "custom.width", "value": 120 },
+              { "id": "mappings", "value": [
+                { "options": { "ok": { "color": "green", "index": 0, "text": "✅ Норма" } }, "type": "value" },
+                { "options": { "warn": { "color": "yellow", "index": 1, "text": "⚠️ На грани" } }, "type": "value" },
+                { "options": { "bad": { "color": "red", "index": 2, "text": "🔴 Проблема" } }, "type": "value" }
+              ]},
+              { "id": "custom.cellOptions", "value": { "type": "color-text" } }
+            ]
+          }
+        ]
+      },
+      "gridPos": { "h": 7, "w": 24, "x": 0, "y": 15 },
+      "id": 112,
+      "options": {
+        "cellHeight": "lg",
+        "footer": { "show": false },
+        "showHeader": true
+      },
+      "targets": [{
+        "query": "from(bucket: \"sensors\")\n  |> range(start: v.timeRangeStart, stop: v.timeRangeStop)\n  |> filter(fn: (r) => r._measurement == \"sensor_readings\" and r._field == \"value\" and r.metric == \"temperature\")\n  |> group(columns: [\"zone\"])\n  |> reduce(\n      identity: {min: 100.0, max: 0.0, now: 0.0, zone: \"\", zone_name: \"\"},\n      fn: (r, accumulator) => ({\n        zone: r.zone,\n        zone_name: if exists r.zone_name and r.zone_name != \"\" then r.zone_name else r.zone,\n        min: if r._value < accumulator.min then r._value else accumulator.min,\n        max: if r._value > accumulator.max then r._value else accumulator.max,\n        now: r._value,\n      })\n    )\n  |> map(fn: (r) => ({\n      Грядка: r.zone_name,\n      Сейчас: r.now,\n      Мин: r.min,\n      Макс: r.max,\n      Оценка: if r.now >= 20.0 and r.now <= 28.0 then \"ok\"\n        else if r.now >= 18.0 and r.now <= 32.0 then \"warn\"\n        else \"bad\"\n    }))\n  |> group()\n  |> sort(columns: [\"Грядка\"])",
+        "queryType": "flux",
+        "refId": "A"
+      }],
+      "title": "🌡️ Температура — сводка",
+      "type": "table"
+    },
+    {
+      "datasource": { "type": "influxdb", "uid": "influx-greenhouse" },
+      "fieldConfig": {
+        "defaults": {
+          "custom": { "align": "center", "cellOptions": { "type": "auto" }, "filterable": false },
+          "decimals": 1,
+          "thresholds": { "mode": "absolute", "steps": [{ "color": "green", "value": null }] }
+        },
+        "overrides": [
+          {
+            "matcher": { "id": "byName", "options": "Грядка" },
+            "properties": [
+              { "id": "custom.width", "value": 140 },
+              { "id": "custom.align", "value": "left" }
+            ]
+          },
+          {
+            "matcher": { "id": "byName", "options": "temperature" },
+            "properties": [
+              { "id": "displayName", "value": "🌡️ °C" },
+              { "id": "unit", "value": "celsius" },
+              { "id": "decimals", "value": 1 },
+              { "id": "custom.cellOptions", "value": { "type": "color-text" } },
+              { "id": "thresholds", "value": { "mode": "absolute", "steps": [
+                { "color": "red", "value": null }, { "color": "yellow", "value": 15 },
+                { "color": "green", "value": 18 }, { "color": "yellow", "value": 28 }, { "color": "red", "value": 32 }
+              ]}}
+            ]
+          },
+          {
+            "matcher": { "id": "byName", "options": "humidity" },
+            "properties": [
+              { "id": "displayName", "value": "💧 Воздух %" },
+              { "id": "unit", "value": "percent" },
+              { "id": "decimals", "value": 0 },
+              { "id": "custom.cellOptions", "value": { "type": "color-text" } }
+            ]
+          },
+          {
+            "matcher": { "id": "byName", "options": "soil_moisture" },
+            "properties": [
+              { "id": "displayName", "value": "🪴 Почва %" },
+              { "id": "unit", "value": "percent" },
+              { "id": "decimals", "value": 0 },
+              { "id": "custom.cellOptions", "value": { "type": "color-text" } }
+            ]
+          },
+          {
+            "matcher": { "id": "byName", "options": "light" },
+            "properties": [{ "id": "displayName", "value": "☀️ lux" }, { "id": "decimals", "value": 0 }]
+          },
+          {
+            "matcher": { "id": "byName", "options": "co2" },
+            "properties": [{ "id": "displayName", "value": "💨 CO₂" }, { "id": "decimals", "value": 0 }]
+          },
+          {
+            "matcher": { "id": "byName", "options": "ph" },
+            "properties": [{ "id": "displayName", "value": "⚗️ pH" }, { "id": "decimals", "value": 1 }]
+          },
+          {
+            "matcher": { "id": "byName", "options": "water_level" },
+            "properties": [
+              { "id": "displayName", "value": "🚰 Вода %" },
+              { "id": "unit", "value": "percent" },
+              { "id": "decimals", "value": 0 }
+            ]
+          }
+        ]
+      },
+      "gridPos": { "h": 8, "w": 24, "x": 0, "y": 22 },
+      "id": 201,
+      "options": {
+        "cellHeight": "lg",
+        "footer": { "show": false },
+        "showHeader": true
+      },
+      "targets": [{
+        "query": "from(bucket: \"sensors\")\n  |> range(start: -15m)\n  |> filter(fn: (r) => r._measurement == \"sensor_readings\" and r._field == \"value\")\n  |> group(columns: [\"zone\", \"metric\"])\n  |> last()\n  |> map(fn: (r) => ({ r with zone: if exists r.zone_name and r.zone_name != \"\" then r.zone_name else r.zone }))\n  |> pivot(rowKey: [\"zone\"], columnKey: [\"metric\"], valueColumn: \"_value\")\n  |> rename(columns: {zone: \"Грядка\"})\n  |> group()\n  |> sort(columns: [\"Грядка\"])",
+        "queryType": "flux",
+        "refId": "A"
+      }],
+      "title": "📋 Все показания",
+      "type": "table"
+    },
+    {
+      "datasource": { "type": "influxdb", "uid": "influx-greenhouse" },
+      "fieldConfig": {
+        "defaults": {
+          "custom": { "align": "auto", "cellOptions": { "type": "auto" } },
+          "thresholds": { "mode": "absolute", "steps": [{ "color": "green", "value": null }] }
+        },
+        "overrides": [
+          {
+            "matcher": { "id": "byName", "options": "Время" },
+            "properties": [{ "id": "custom.width", "value": 170 }]
+          },
+          {
+            "matcher": { "id": "byName", "options": "Грядка" },
+            "properties": [{ "id": "custom.width", "value": 140 }]
+          },
+          {
+            "matcher": { "id": "byName", "options": "Уровень" },
+            "properties": [
+              { "id": "custom.width", "value": 110 },
+              { "id": "mappings", "value": [
+                { "options": { "critical": { "color": "red", "index": 0, "text": "🔴 Критично" } }, "type": "value" },
+                { "options": { "warning": { "color": "yellow", "index": 1, "text": "⚠️ Внимание" } }, "type": "value" }
+              ]},
+              { "id": "custom.cellOptions", "value": { "type": "color-text" } }
+            ]
+          },
+          {
+            "matcher": { "id": "byName", "options": "Значение" },
+            "properties": [{ "id": "custom.width", "value": 80 }]
+          }
+        ]
+      },
+      "gridPos": { "h": 8, "w": 24, "x": 0, "y": 30 },
+      "id": 5,
+      "options": {
+        "cellHeight": "sm",
+        "footer": { "show": false },
+        "showHeader": true,
+        "sortBy": [{ "desc": true, "displayName": "Время" }]
+      },
+      "targets": [{
+        "query": "from(bucket: \"sensors\")\n  |> range(start: -24h)\n  |> filter(fn: (r) => r._measurement == \"alerts\")\n  |> pivot(rowKey: [\"_time\", \"zone\", \"severity\"], columnKey: [\"_field\"], valueColumn: \"_value\")\n  |> map(fn: (r) => ({\n      Время: r._time,\n      Грядка: if exists r.zone_name and r.zone_name != \"\" then r.zone_name else r.zone,\n      Уровень: r.severity,\n      \"Что случилось\": r.message,\n      Значение: r.value\n  }))\n  |> group()\n  |> sort(columns: [\"Время\"], desc: true)\n  |> limit(n: 10)",
+        "queryType": "flux",
+        "refId": "A"
+      }],
+      "title": "🔔 Последние алерты",
+      "type": "table"
+    }
+  ],
+  "refresh": "5s",
+  "schemaVersion": 39,
+  "tags": ["greenhouse", "iot"],
+  "templating": {
+    "list": [
+      {
+        "current": {},
+        "datasource": { "type": "influxdb", "uid": "influx-greenhouse" },
+        "definition": "from(bucket: \"sensors\")\n  |> range(start: -15m)\n  |> filter(fn: (r) => r._measurement == \"sensor_readings\" and r._field == \"value\")\n  |> group(columns: [\"zone\"])\n  |> last()\n  |> map(fn: (r) => ({\n      _value: r.zone,\n      _text: if exists r.zone_name and r.zone_name != \"\" then r.zone_name else r.zone\n  }))\n  |> keep(columns: [\"_value\", \"_text\"])\n  |> group()",
+        "hide": 2,
+        "includeAll": false,
+        "label": "Грядка",
+        "multi": false,
+        "name": "zone",
+        "options": [],
+        "query": {
+          "query": "from(bucket: \"sensors\")\n  |> range(start: -15m)\n  |> filter(fn: (r) => r._measurement == \"sensor_readings\" and r._field == \"value\")\n  |> group(columns: [\"zone\"])\n  |> last()\n  |> map(fn: (r) => ({\n      _value: r.zone,\n      _text: if exists r.zone_name and r.zone_name != \"\" then r.zone_name else r.zone\n  }))\n  |> keep(columns: [\"_value\", \"_text\"])\n  |> group()",
+          "refId": "InfluxVariableQueryTemplate"
+        },
+        "refresh": 1,
+        "regex": "",
+        "skipUrlSync": false,
+        "sort": 1,
+        "type": "query"
+      }
+    ]
+  },
+  "time": { "from": "now-1h", "to": "now" },
+  "timepicker": {
+    "hidden": false,
+    "refresh_intervals": ["5s", "10s", "30s", "1m"],
+    "time_options": ["5m", "15m", "1h", "6h", "24h"]
+  },
+  "timezone": "browser",
+  "title": "GreenhousePulse Dashboard",
+  "uid": "greenhouse-pulse",
+  "version": 7
+}

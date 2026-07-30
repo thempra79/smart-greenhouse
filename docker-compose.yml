@@ -1,0 +1,102 @@
+services:
+  mosquitto:
+    image: eclipse-mosquitto:2
+    container_name: greenhouse-mosquitto
+    ports:
+      - "1883:1883"
+    volumes:
+      - ./mosquitto/mosquitto.conf:/mosquitto/config/mosquitto.conf:ro
+    networks:
+      - greenhouse-net
+    restart: unless-stopped
+
+  influxdb:
+    image: influxdb:2.7
+    container_name: greenhouse-influxdb
+    ports:
+      - "8086:8086"
+    environment:
+      DOCKER_INFLUXDB_INIT_MODE: setup
+      DOCKER_INFLUXDB_INIT_USERNAME: ${INFLUXDB_ADMIN_USER:-admin}
+      DOCKER_INFLUXDB_INIT_PASSWORD: ${INFLUXDB_ADMIN_PASSWORD:-greenhouse123}
+      DOCKER_INFLUXDB_INIT_ORG: ${INFLUXDB_ORG:-greenhouse}
+      DOCKER_INFLUXDB_INIT_BUCKET: ${INFLUXDB_BUCKET:-sensors}
+      DOCKER_INFLUXDB_INIT_ADMIN_TOKEN: ${INFLUXDB_TOKEN:-greenhouse-dev-token-change-in-production}
+    volumes:
+      - influxdb-data:/var/lib/influxdb2
+    networks:
+      - greenhouse-net
+    restart: unless-stopped
+
+  redis:
+    image: redis:7-alpine
+    container_name: greenhouse-redis
+    networks:
+      - greenhouse-net
+    restart: unless-stopped
+
+  grafana:
+    image: grafana/grafana:10.4.2
+    container_name: greenhouse-grafana
+    ports:
+      - "3001:3000"
+    environment:
+      GF_SECURITY_ADMIN_USER: ${GRAFANA_ADMIN_USER:-admin}
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:-admin}
+      GF_USERS_ALLOW_SIGN_UP: "false"
+      INFLUXDB_TOKEN: ${INFLUXDB_TOKEN:-greenhouse-dev-token-change-in-production}
+    volumes:
+      - ./grafana/provisioning:/etc/grafana/provisioning:ro
+      - grafana-data:/var/lib/grafana
+    depends_on:
+      - influxdb
+    networks:
+      - greenhouse-net
+    restart: unless-stopped
+
+  api:
+    build: ./api
+    container_name: greenhouse-api
+    ports:
+      - "3000:3000"
+      - "3002:3002"
+    environment:
+      MQTT_BROKER_URL: mqtt://mosquitto:1883
+      INFLUXDB_URL: http://influxdb:8086
+      INFLUXDB_ORG: ${INFLUXDB_ORG:-greenhouse}
+      INFLUXDB_BUCKET: ${INFLUXDB_BUCKET:-sensors}
+      INFLUXDB_TOKEN: ${INFLUXDB_TOKEN:-greenhouse-dev-token-change-in-production}
+      REDIS_URL: redis://redis:6379
+      API_PORT: 3000
+      WS_PORT: 3002
+    depends_on:
+      - mosquitto
+      - influxdb
+      - redis
+    networks:
+      - greenhouse-net
+    restart: unless-stopped
+
+  simulator:
+    build: ./simulator
+    container_name: greenhouse-simulator
+    environment:
+      MQTT_BROKER_URL: mqtt://mosquitto:1883
+      API_URL: http://api:3000
+      PUBLISH_INTERVAL_MS: 5000
+      ANOMALY_CHANCE: 0.03
+      CONFIG_POLL_MS: 10000
+    depends_on:
+      - mosquitto
+      - api
+    networks:
+      - greenhouse-net
+    restart: unless-stopped
+
+networks:
+  greenhouse-net:
+    driver: bridge
+
+volumes:
+  influxdb-data:
+  grafana-data:
